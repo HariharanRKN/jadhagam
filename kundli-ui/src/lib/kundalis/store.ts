@@ -344,8 +344,10 @@ export async function upsertKundali(input: SavedKundaliInput): Promise<SavedKund
     const family = Boolean(input.family);
     const print = fingerprint({ name, birth: input.birth, place: input.place });
 
-    let existing = input.id ? await getRowById(database, input.id) : undefined;
-    if (!existing) existing = await getRowByFingerprint(database, print);
+    // Match on identity (name + birth + place) only. A client-supplied id must
+    // never turn a different person's chart into an UPDATE of an older row:
+    // the form keeps the last saved id, so trusting it overwrote earlier kundalis.
+    const existing = await getRowByFingerprint(database, print);
 
     if (existing) {
       const updated: SavedKundali = {
