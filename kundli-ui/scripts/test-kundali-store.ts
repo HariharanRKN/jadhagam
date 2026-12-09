@@ -83,6 +83,19 @@ async function main() {
   const family = await listKundalis({ family: true });
   await assert(family.length === 2, "expected two family rows");
 
+  // Regression: re-submitting with a previously saved id but different birth
+  // details must create a new row, not overwrite the older kundali.
+  const other = await upsertKundali({
+    id: created.id,
+    name: "Other",
+    birth: { ...sampleBirth, year: 1985 },
+    place: samplePlace,
+  });
+  await assert(other.id !== created.id, "stale id must not overwrite another kundali");
+  await assert((await listKundalis()).length === 3, "expected three rows after new save");
+
+  const removedOther = await deleteKundali(other.id);
+  await assert(removedOther === true, "expected delete of extra row");
   const removed = await deleteKundali(created.id);
   await assert(removed === true, "expected delete");
   await assert((await listKundalis()).length === 1, "expected one row left");
